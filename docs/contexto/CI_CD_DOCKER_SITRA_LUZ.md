@@ -89,9 +89,13 @@ claves públicas `anon`/`publishable`. No se crean entornos development/staging
 ficticios: actualmente hay un único backend configurado.
 
 - `GET /auth/v1/health`: exige HTTP 200 y una respuesta de salud con versión.
-- `HEAD /rest/v1/`: exige HTTP 200 de la Data API sin descargar su contenido.
+- `GET /rest/v1/areas?select=id&limit=0`: consulta el catálogo de áreas sin
+  recuperar filas. Acepta HTTP 200 con `[]` o el rechazo PostgreSQL `42501`
+  (HTTP 401/403), que demuestra disponibilidad con acceso anónimo restringido.
+  Un 401 genérico, JWT inválido u otro error falla. No se usa la raíz OpenAPI,
+  que Supabase restringe para claves públicas.
 
-No se consultan tablas, perfiles, fichas, stock ni funciones RPC; no se usan
+No se recuperan registros ni se consultan perfiles, fichas, stock o funciones RPC; no se usan
 contraseñas, credenciales de usuarios ni claves `service_role`. Un error HTTP,
 DNS o de conexión deja la ejecución en rojo. Los logs muestran solo servicio,
 estado y duración. Un resultado verde verifica disponibilidad, no acredita que

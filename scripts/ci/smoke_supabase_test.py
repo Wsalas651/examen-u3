@@ -23,12 +23,12 @@ class SmokeSupabaseTest(TestCase):
         with self.assertRaises(ValueError):
             validar_configuracion('https://demo.supabase.co', f'cabecera.{payload}.firma')
 
-    def test_consulta_solo_salud_y_cabeceras_sin_mutaciones(self):
+    def test_consulta_salud_y_catalogo_sin_filas_ni_mutaciones(self):
         solicitudes = []
 
         def abrir(peticion, timeout):
             solicitudes.append((peticion.get_method(), peticion.full_url, timeout))
-            respuesta = io.BytesIO(b'{"version":"prueba"}')
+            respuesta = io.BytesIO(b'{"version":"prueba"}' if '/auth/' in peticion.full_url else b'[]')
             respuesta.status = 200
             return respuesta
 
@@ -36,7 +36,7 @@ class SmokeSupabaseTest(TestCase):
             self.assertEqual(comprobar('https://demo.supabase.co', 'publica', abrir), 0)
         self.assertEqual(solicitudes, [
             ('GET', 'https://demo.supabase.co/auth/v1/health', 15),
-            ('HEAD', 'https://demo.supabase.co/rest/v1/', 15),
+            ('GET', 'https://demo.supabase.co/rest/v1/areas?select=id&limit=0', 15),
         ])
 
     def test_error_http_falla_sin_exponer_el_cuerpo(self):
@@ -47,3 +47,16 @@ class SmokeSupabaseTest(TestCase):
             self.assertEqual(comprobar('https://demo.supabase.co', 'publica', abrir), 1)
         self.assertIn('HTTP 401', salida.getvalue())
         self.assertNotIn('dato privado', salida.getvalue())
+
+    def test_permiso_anon_restringido_demuestra_disponibilidad_sin_aceptar_clave_invalida(self):
+        def abrir(peticion, timeout):
+            if '/auth/' in peticion.full_url:
+                respuesta = io.BytesIO(b'{"version":"prueba"}')
+                respuesta.status = 200
+                return respuesta
+            raise urllib.error.HTTPError(peticion.full_url, 401, '', {},
+                                         io.BytesIO(b'{"code":"42501"}'))
+
+        with patch('sys.stdout', new_callable=io.StringIO) as salida:
+            self.assertEqual(comprobar('https://demo.supabase.co', 'publica', abrir), 0)
+        self.assertIn('catálogo protegido', salida.getvalue())

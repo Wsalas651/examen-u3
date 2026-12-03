@@ -1,4 +1,4 @@
-"""Comprueba disponibilidad HTTP sin consultar tablas, usuarios ni operaciones RPC."""
+"""Comprueba salud y una consulta LIMIT 0 al catálogo, sin recuperar registros."""
 
 import base64
 import json
@@ -60,26 +60,37 @@ def comprobar(url, clave, abrir=None):
     """Valida Auth y Data API; imprime solo servicio, estado HTTP y duración."""
     abrir = abrir or urllib.request.build_opener(SinRedireccion()).open
     fallos = 0
-    for nombre, ruta, metodo in (
-        ('Supabase Auth', '/auth/v1/health', 'GET'),
-        ('Supabase Data API', '/rest/v1/', 'HEAD'),
+    for nombre, ruta, tipo in (
+        ('Supabase Auth', '/auth/v1/health', 'salud'),
+        ('Supabase Data API', '/rest/v1/areas?select=id&limit=0', 'catalogo'),
     ):
         inicio = time.monotonic()
         cabeceras = {'apikey': clave, 'User-Agent': 'SITRA-Luz-smoke/1.0'}
         # Las claves anon heredadas también son JWT para PostgREST; no son una sesión.
         if not clave.startswith('sb_publishable_'):
             cabeceras['Authorization'] = f'Bearer {clave}'
-        peticion = urllib.request.Request(url + ruta, method=metodo, headers=cabeceras)
+        peticion = urllib.request.Request(url + ruta, method='GET', headers=cabeceras)
         try:
             with abrir(peticion, timeout=15) as respuesta:
                 if respuesta.status != 200:
                     raise ValueError('Estado HTTP inesperado')
-                if metodo == 'GET':
-                    salud = json.loads(respuesta.read(4096))
-                    if not isinstance(salud, dict) or not salud.get('version'):
-                        raise ValueError('Respuesta de salud inválida')
+                contenido = json.loads(respuesta.read(4096))
+                if tipo == 'salud' and (not isinstance(contenido, dict) or not contenido.get('version')):
+                    raise ValueError('Respuesta de salud inválida')
+                if tipo == 'catalogo' and contenido != []:
+                    raise ValueError('La consulta LIMIT 0 debe devolver cero filas')
             print(f'OK | {nombre} | HTTP 200 | {time.monotonic() - inicio:.2f}s')
         except urllib.error.HTTPError as error:
+            # 42501 prueba que PostgREST llegó a PostgreSQL y aplicó sus permisos.
+            # No aceptar un 401 genérico: también puede significar clave inválida.
+            if tipo == 'catalogo' and error.code in (401, 403):
+                try:
+                    contenido = json.loads(error.read(4096))
+                    if isinstance(contenido, dict) and contenido.get('code') == '42501':
+                        print(f'OK | {nombre} | disponible; catálogo protegido para anon (42501)')
+                        continue
+                except (ValueError, OSError):
+                    pass
             fallos += 1
             print(f'ERROR | {nombre} | HTTP {error.code}')
         except (OSError, ValueError, urllib.error.URLError) as error:
