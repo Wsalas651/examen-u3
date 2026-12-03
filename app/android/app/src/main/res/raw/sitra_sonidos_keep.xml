@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FCM y el canal Android resuelven este recurso por su nombre en ejecución. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/sitra_mensaje" />

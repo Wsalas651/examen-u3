@@ -1,0 +1,20 @@
+name: Seguridad del repositorio
+
+on:
+  push:
+    branches: [main, develop, 'Sprint-*']
+  pull_request:
+    branches: [main, develop, 'Sprint-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secretos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Detectar secretos en el repositorio
+        run: docker run --rm -v "$PWD":/src aquasec/trivy fs --secret-config /src/trivy-secret.yaml --scanners secret --exit-code 1 --skip-dirs /src/.git /src

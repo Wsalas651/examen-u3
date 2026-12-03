@@ -1,0 +1,32 @@
+# Secretos — NUNCA versionar
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+.env
+.env.*
+google-services.json
+*-firebase-adminsdk-*.json
+serviceAccountKey.json
+GoogleService-Info.plist
+secrets.properties
+local.properties
+
+# Compilación
+build/
+artifacts/
+.gradle/
+.kotlin/
+DerivedData/
+*.xcuserstate
+node_modules/
+.dart_tool/
+Pods/
+
+# Entorno
+.idea/
+.vscode/
+.DS_Store
+
+# Estado local de Supabase CLI
+supabase/.temp/
