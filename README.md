@@ -12,6 +12,10 @@ no publica automáticamente en Google Play ni modifica Supabase.
   APK Android de revisión con firma de depuración y el reporte de cobertura.
 - **Seguridad:** Trivy detecta secretos; Firebase se proporciona mediante un
   secreto cifrado de Actions, nunca como archivo versionado.
+- **Revisión semanal:** cada lunes ejecuta análisis, pruebas y un informe de
+  dependencias desactualizadas, sin actualizar paquetes automáticamente.
+- **Disponibilidad:** ejecución manual que comprueba Supabase Auth y Data API
+  sin iniciar sesión ni consultar registros clínicos.
 
 Consulta [la guía de ejecución y evidencia](docs/contexto/CI_CD_DOCKER_SITRA_LUZ.md).
 En **Actions**, abre la ejecución del último commit para descargar sus artefactos.

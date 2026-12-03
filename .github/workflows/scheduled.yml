@@ -1,0 +1,41 @@
+name: Revisión semanal de SITRA-Luz
+
+on:
+  schedule:
+    # Lunes 11:17 UTC = 06:17 en Perú y Colombia.
+    - cron: '17 11 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sitra-revision-semanal-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  revision:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar Docker Compose
+        run: docker compose config --quiet
+      - name: Análisis y pruebas de la aplicación
+        run: docker compose run --build --rm calidad
+      - name: Informe informativo de dependencias desactualizadas
+        continue-on-error: true
+        run: docker compose run --rm calidad bash -euc 'flutter pub outdated --json > /artifacts/dependencias.json'
+      - name: Conservar cobertura e informe
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: revision-semanal-${{ github.run_id }}
+          path: |
+            artifacts/coverage/lcov.info
+            artifacts/dependencias.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Limpiar contenedores
+        if: always()
+        run: docker compose down

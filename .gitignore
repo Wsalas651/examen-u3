@@ -15,6 +15,7 @@ local.properties
 # Compilación
 build/
 artifacts/
+__pycache__/
 .gradle/
 .kotlin/
 DerivedData/

@@ -23,6 +23,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validar Docker Compose
         run: docker compose config --quiet
+      - name: Verificar el comprobador de disponibilidad
+        run: python3 -m unittest discover -s scripts/ci -p '*_test.py' -v
       - name: Ejecutar análisis y pruebas aisladas
         run: docker compose run --build --rm calidad
       - name: Conservar reporte de cobertura

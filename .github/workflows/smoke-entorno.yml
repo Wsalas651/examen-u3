@@ -1,0 +1,23 @@
+name: Disponibilidad de Supabase
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Comprobar el backend configurado sin modificar datos
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verificar el comprobador con respuestas simuladas
+        run: python3 -m unittest discover -s scripts/ci -p '*_test.py' -v
+      - name: Comprobar Auth y Data API de Supabase
+        env:
+          # Si están vacías, el script lee la configuración pública de la app.
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLIC_KEY: ${{ vars.SUPABASE_PUBLIC_KEY }}
+        run: python3 scripts/ci/smoke_supabase.py
